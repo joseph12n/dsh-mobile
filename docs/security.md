@@ -96,10 +96,12 @@ rejected; connect with the same origin as the Host and expect `hello.ok`.
 
 ## History
 
-| Date       | Area                                                 | Fix                                    |
-| ---------- | ---------------------------------------------------- | -------------------------------------- |
-| 2026-11-30 | Pairing page could mint codes for any tailnet client | Loopback-only `/pair` (#126)           |
-| 2026-11-30 | Diagnostic probe exposed session IDs without auth    | Loopback-only `/probe` (#131)          |
-| 2026-11-30 | Host and WebSocket Origin were not validated         | Host allowlist + `verifyClient` (#132) |
-| 2026-11-30 | No CSP or clickjacking protection                    | Security headers (#129)                |
-| 2026-11-30 | npm packages had no provenance                       | `--provenance` publish workflow (#130) |
+All four advisories were fixed in **0.3.2** (2026-11-30) and published with their patched version.
+
+| Date       | Area                                                 | Fix                                    | Advisory                                                                                               |
+| ---------- | ---------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 2026-11-30 | Pairing page could mint codes for any tailnet client | Loopback-only `/pair` (#126)           | [GHSA-7mv9-2r5f-h5w6](https://github.com/joseph12n/dsh-mobile/security/advisories/GHSA-7mv9-2r5f-h5w6) |
+| 2026-11-30 | Diagnostic probe exposed session IDs without auth    | Loopback-only `/probe` (#131)          | [GHSA-whxf-4hq6-3352](https://github.com/joseph12n/dsh-mobile/security/advisories/GHSA-whxf-4hq6-3352) |
+| 2026-11-30 | Host and WebSocket Origin were not validated         | Host allowlist + `verifyClient` (#132) | [GHSA-q8rv-mqcg-7px5](https://github.com/joseph12n/dsh-mobile/security/advisories/GHSA-q8rv-mqcg-7px5) |
+| 2026-11-30 | No CSP or clickjacking protection                    | Security headers (#129)                | [GHSA-w79v-3c9c-4xff](https://github.com/joseph12n/dsh-mobile/security/advisories/GHSA-w79v-3c9c-4xff) |
+| 2026-11-30 | npm packages had no provenance                       | `--provenance` publish workflow (#130) | —                                                                                                      |
