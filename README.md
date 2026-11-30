@@ -229,6 +229,9 @@ tool use so they do not dirty your log.
   derives the credential reference, stores it and never returns it. Custom endpoints, headers,
   model overrides and OAuth stay on the desktop.
 
+The full policy is in [`SECURITY.md`](SECURITY.md); the threat model and the audit checklist are
+in [`docs/security.md`](docs/security.md).
+
 To use it away from home, **Tailscale** is the recommendation: serve the PWA over HTTPS on the
 tailnet name — a secure context, its own certificate, and one URL for home and for the street.
 
@@ -261,6 +264,7 @@ a local CDP harness; it is not part of CI because it needs a browser.
   protocol, pairing, and the decisions we rejected.
 - [`docs/screenshots.md`](docs/screenshots.md) — the app, screen by screen, with the demo host.
 - [`docs/publishing.md`](docs/publishing.md) — how the packages are published.
+- [`docs/security.md`](docs/security.md) — threat model, controls and the audit checklist.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to work on the repo.
 - [`packages/protocol/src/messages.ts`](packages/protocol/src/messages.ts) — the contract, as code
   and as the source of truth.
