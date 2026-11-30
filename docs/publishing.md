@@ -103,10 +103,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @deepseekharness-mobile/protocol publish --access public --no-git-checks
-      - run: pnpm --filter @deepseekharness-mobile/companion publish --access public --no-git-checks
+      - run: pnpm test
+      - run: pnpm smoke
+      - run: pnpm --filter @deepseekharness-mobile/protocol publish --access public --no-git-checks --provenance
+      - run: pnpm --filter @deepseekharness-mobile/companion publish --access public --no-git-checks --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+```
+
+`--provenance` makes npm attach a Sigstore attestation that links the tarball to this workflow,
+repository and commit. It needs `id-token: write`; without that permission the publish fails.
+After a release, check it with:
+
+```powershell
+npm view @deepseekharness-mobile/companion dist.attestations
 ```
 
 With trusted publishing, remove `NODE_AUTH_TOKEN` and configure the GitHub repository as a
