@@ -213,6 +213,10 @@ tool use so they do not dirty your log.
   on your machine. Today the tailnet's private network is the only supported path; exposing it
   to the internet is not.
 - **One token per device, stored as a hash.** Revoking one does not affect the others.
+- **Security headers.** Every response carries a CSP that forbids framing and inline scripts,
+  plus `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and a minimal
+  `Permissions-Policy`. The QR image and the PDF viewer keep their `data:` and `blob:`
+  sources.
 - **The host decides.** The client does not hide with CSS what it cannot do: the server does not
   send it.
 - **Narrow scope.** The phone cannot change arbitrary settings, plugins or model endpoints. The
