@@ -16,7 +16,7 @@ jobs:
     steps:
       # Historia completa: commitlint compara un rango entre el SHA base y el de
       # la rama, y un clon superficial solo trae el commit de la fusión.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
