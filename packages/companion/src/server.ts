@@ -386,6 +386,17 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
     }
 
     if (url === '/probe' && deps.report) {
+      if (!isLoopbackHost(req.headers.host ?? '')) {
+        res.writeHead(403, json);
+        res.end(
+          JSON.stringify({
+            error: 'forbidden',
+            message: 'The diagnostic report is only available on the host.',
+          }),
+        );
+        return;
+      }
+
       res.writeHead(200, json);
       res.end(JSON.stringify(deps.report(), null, 2));
       return;

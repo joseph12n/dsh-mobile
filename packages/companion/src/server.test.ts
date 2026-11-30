@@ -321,6 +321,15 @@ describe('superficie HTTP', () => {
     }
   });
 
+  it('solo entrega /probe por loopback', async () => {
+    const local = await fetch(`http://127.0.0.1:${running.port}/probe`);
+    expect(local.status).toBe(200);
+
+    const remote = await getWithHostResponse(running.port, '/probe', 'maquina.tailnet.ts.net');
+    expect(remote.status).toBe(403);
+    expect(remote.body).not.toContain('sessionCount');
+  });
+
   it('devuelve 404 en una ruta desconocida', async () => {
     expect((await fetch(`http://${base}/no-existe`)).status).toBe(404);
   });

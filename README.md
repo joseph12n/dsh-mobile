@@ -180,13 +180,13 @@ loopback only. Direct LAN access is not implemented.
 
 The plugin listens on `127.0.0.1:6768` and exposes:
 
-| Route         | What it does                                       |
-| ------------- | -------------------------------------------------- |
-| `GET /`       | The installable PWA                                |
-| `GET /pair`   | Pairing QR and the code as text (loopback only)    |
-| `GET /health` | State, protocol version, capabilities and devices  |
-| `GET /probe`  | The same diagnostic report `/mobile estado` prints |
-| `WS /ws`      | The `dsh-mobile/1` contract                        |
+| Route         | What it does                                                       |
+| ------------- | ------------------------------------------------------------------ |
+| `GET /`       | The installable PWA                                                |
+| `GET /pair`   | Pairing QR and the code as text (loopback only)                    |
+| `GET /health` | State, protocol version, capabilities and devices                  |
+| `GET /probe`  | The same diagnostic report `/mobile estado` prints (loopback only) |
+| `WS /ws`      | The `dsh-mobile/1` contract                                        |
 
 ### The `/mobile` command
 
