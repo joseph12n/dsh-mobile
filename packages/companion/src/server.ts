@@ -35,6 +35,7 @@ import type { FileBytesOutcome, FileOutcome, FileTextOutcome } from './dsh/files
 import type { PairingService } from './core/pairing.js';
 import { log } from './log.js';
 import type { ProbeReport } from './probe.js';
+import { SECURITY_HEADERS } from './routes/headers.js';
 import { serveStatic } from './routes/static.js';
 import {
   isLoopbackHost,
@@ -364,7 +365,7 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
 
   const http: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = req.url ?? '/';
-    const json = { 'content-type': 'application/json; charset=utf-8' };
+    const json = { 'content-type': 'application/json; charset=utf-8', ...SECURITY_HEADERS };
 
     if (url === '/health') {
       const origin = originFor(req);
@@ -423,7 +424,10 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
 
         void QRCode.toDataURL(link, { margin: 1, width: 320, errorCorrectionLevel: 'M' })
           .then((dataUrl) => {
-            res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+            res.writeHead(200, {
+              'content-type': 'text/html; charset=utf-8',
+              ...SECURITY_HEADERS,
+            });
             res.end(pairingPage(link, existing.code, existing.expiresAt, dataUrl, notice));
           })
           .catch((error: unknown) => {
@@ -441,7 +445,7 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
 
     const asset = serveStatic(deps.webRoot, url);
     if (asset.status === 200 && asset.body) {
-      res.writeHead(200, asset.headers);
+      res.writeHead(200, { ...asset.headers, ...SECURITY_HEADERS });
       res.end(asset.body);
       return;
     }

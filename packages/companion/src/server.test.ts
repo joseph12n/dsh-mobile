@@ -234,6 +234,8 @@ describe('superficie HTTP', () => {
       const index = await fetch(`${origin}/`);
       expect(index.status).toBe(200);
       expect(await index.text()).toContain('DSH Mobile');
+      expect(index.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+      expect(index.headers.get('x-frame-options')).toBe('DENY');
 
       const deep = await fetch(`${origin}/sesiones/abc`);
       expect(deep.status).toBe(200);
@@ -249,6 +251,18 @@ describe('superficie HTTP', () => {
     expect(html).toContain('data:image/png;base64,');
     expect(html).toContain('#/pair');
     expect(html).toContain('https://maquina.tailnet.ts.net');
+  });
+
+  it('añade cabeceras de seguridad a la API y a la página de pairing', async () => {
+    for (const path of ['/health', '/pair']) {
+      const response = await fetch(`http://${base}${path}`);
+      expect(response.headers.get('content-security-policy'), path).toContain(
+        "frame-ancestors 'none'",
+      );
+      expect(response.headers.get('x-frame-options'), path).toBe('DENY');
+      expect(response.headers.get('referrer-policy'), path).toBe('no-referrer');
+      expect(response.headers.get('x-content-type-options'), path).toBe('nosniff');
+    }
   });
 
   it('el QR usa el origen público aunque la página se abra por loopback', async () => {
