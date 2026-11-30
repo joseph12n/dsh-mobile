@@ -83,14 +83,17 @@ If no warning appears, the address is correct.
 
 The QR is **shown on the PC** and **scanned with the phone**:
 
-1. Open `https://<machine>.<tailnet>.ts.net/pair` **in the PC browser**, not on the phone.
+1. Run `/mobile` in DSH, or open `http://127.0.0.1:6768/pair` **in the PC browser**, not on
+   the phone.
 2. From the phone camera, scan the QR on the screen.
 
 It is the opposite of what it looks like: if you open `/pair` on the phone, the QR would be on
 the very screen you are meant to scan.
 
-> If you open `/pair` on the PC using `127.0.0.1`, the QR points at `127.0.0.1` and will not
-> work. The page warns you with a red banner when that happens.
+The pairing page is served **on loopback only**: a request to `https://<machine>.<tailnet>.ts.net/pair`
+is refused on purpose, because any device on the tailnet could otherwise mint a code. The QR
+inside the loopback page still points at the tailnet name, which is what the phone scans. If
+Tailscale is not detected, the page warns with a red banner.
 
 ### 4. Install the app
 
@@ -102,14 +105,15 @@ the very screen you are meant to scan.
 
 ## Common problems
 
-| Symptom                            | Cause                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------- |
-| "Connection refused" when scanning | The QR points at `127.0.0.1`: open `/pair` through the tailnet name                         |
-| The phone cannot see the PC        | Tailscale is not installed on the phone, or it is signed into another account               |
-| The health check does not answer   | **DSH is closed**: with no plugin, nothing is listening                                     |
-| No install option appears          | The browser needs HTTPS and a valid manifest. On iOS there is never a prompt: always manual |
-| `tailscale serve --https` fails    | _HTTPS Certificates_ is not enabled in the console                                          |
-| The QR shows a red banner          | The address you opened `/pair` from will not work from a phone                              |
+| Symptom                              | Cause                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| "Connection refused" when scanning   | The QR points at `127.0.0.1`: Tailscale was not detected; check `tailscale status`          |
+| `403` on `/pair` through the tailnet | By design: the page is loopback-only. Run `/mobile` or open `http://127.0.0.1:6768/pair`    |
+| The phone cannot see the PC          | Tailscale is not installed on the phone, or it is signed into another account               |
+| The health check does not answer     | **DSH is closed**: with no plugin, nothing is listening                                     |
+| No install option appears            | The browser needs HTTPS and a valid manifest. On iOS there is never a prompt: always manual |
+| `tailscale serve --https` fails      | _HTTPS Certificates_ is not enabled in the console                                          |
+| The QR shows a red banner            | Tailscale was not detected: the QR points at `127.0.0.1` and will not work from the phone   |
 
 ## Forcing the address
 
