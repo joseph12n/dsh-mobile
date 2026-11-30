@@ -209,6 +209,11 @@ tool use so they do not dirty your log.
 - **Loopback only.** The listen address is a constant in the code, not an option: the plugin
   serves `127.0.0.1` and is published through the tailnet name with `tailscale serve`. **It
   accepts no direct connections from the LAN** because it never opens that socket.
+- **Local-only pages.** `/pair` and `/probe` only answer loopback Host requests. The QR page is
+  a local screen; it still points at the tailnet name, and `/mobile` opens it on the PC.
+- **Host and Origin checks.** HTTP requests with a Host that is neither loopback nor the
+  configured public origin get `421`; the WebSocket rejects a browser `Origin` that does not
+  match the host. Non-browser clients (the tests, scripts) may omit `Origin`.
 - **Never to the internet without solid authentication.** This is a client that can run actions
   on your machine. Today the tailnet's private network is the only supported path; exposing it
   to the internet is not.

@@ -20,6 +20,68 @@ export function isLoopbackHost(host: string): boolean {
   return name === 'localhost' || name === '::1' || /^127\./.test(name);
 }
 
+function normalizedHost(value: string): string {
+  return value.trim().toLowerCase().replace(/\.$/, '');
+}
+
+/**
+ * The listener only accepts loopback hosts and the host of the public origin that
+ * Tailscale (or DSH_MOBILE_PUBLIC_URL) resolved. Anything else is a misdirected request.
+ */
+export function isAllowedHost(host: string | undefined, publicOrigin?: string): boolean {
+  const value = host ? normalizedHost(host) : '';
+  if (!value) return false;
+  if (isLoopbackHost(value)) return true;
+  if (!publicOrigin) return false;
+
+  try {
+    const parsed = new URL(publicOrigin);
+    const allowed = normalizedHost(parsed.host);
+    const hostname = normalizedHost(parsed.hostname);
+    if (value === allowed) return true;
+
+    const defaultPort = parsed.protocol === 'https:' ? '443' : '80';
+    if (parsed.port !== '' && parsed.port !== defaultPort) return false;
+    return value === hostname || value.replace(/:(80|443)$/, '') === hostname;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A browser WebSocket carries an Origin header. Accept it only when it matches the
+ * request host or the public origin; a missing Origin is a non-browser client (the
+ * test suite, scripts) and is allowed by the caller's host check.
+ */
+export function isAllowedWebSocketOrigin(
+  origin: string | undefined,
+  requestHost: string | undefined,
+  publicOrigin?: string,
+): boolean {
+  if (!origin) return true;
+  if (origin === 'null') return false;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+
+  const source = normalizedHost(parsed.host);
+  const target = requestHost ? normalizedHost(requestHost) : '';
+  if (source === target) return true;
+
+  if (!publicOrigin) return false;
+  try {
+    return source === normalizedHost(new URL(publicOrigin).host);
+  } catch {
+    return false;
+  }
+}
+
 export function isValidOrigin(origin: string): boolean {
   try {
     const parsed = new URL(origin);

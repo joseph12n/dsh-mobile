@@ -289,11 +289,15 @@ describe('superficie HTTP', () => {
     });
 
     try {
-      for (const host of ['maquina.tailnet.ts.net', 'a b', 'ejemplo:99999', '[::1', 'http://']) {
+      const tailnet = await getWithHostResponse(server.port, '/pair', 'maquina.tailnet.ts.net');
+      expect(tailnet.status).toBe(403);
+      expect(tailnet.body).not.toContain('data:image/png;base64,');
+      expect(tailnet.body).toContain('127.0.0.1');
+
+      for (const host of ['a b', 'ejemplo:99999', '[::1', 'http://']) {
         const response = await getWithHostResponse(server.port, '/pair', host);
-        expect(response.status, host).toBe(403);
+        expect(response.status, host).toBe(421);
         expect(response.body, host).not.toContain('data:image/png;base64,');
-        expect(response.body, host).toContain('127.0.0.1');
       }
 
       const health = await fetch(`http://127.0.0.1:${server.port}/health`);
@@ -324,9 +328,37 @@ describe('superficie HTTP', () => {
   it('devuelve 404 en una ruta desconocida', async () => {
     expect((await fetch(`http://${base}/no-existe`)).status).toBe(404);
   });
+
+  it('rechaza un Host que no es loopback ni el origen público', async () => {
+    const rejected = await getWithHostResponse(running.port, '/health', 'evil.example');
+    expect(rejected.status).toBe(421);
+
+    const allowed = await getWithHostResponse(running.port, '/health', 'maquina.tailnet.ts.net');
+    expect(allowed.status).toBe(200);
+  });
 });
 
 describe('contrato sobre WebSocket', () => {
+  it('rechaza un Origin ajeno y acepta el mismo origen', async () => {
+    const url = `ws://127.0.0.1:${running.port}${WEBSOCKET_PATH}`;
+
+    const rejected = await new Promise<boolean>((resolve) => {
+      const socket = new WebSocket(url, { origin: 'https://evil.example' });
+      socket.on('open', () => {
+        socket.close();
+        resolve(false);
+      });
+      socket.on('error', () => resolve(true));
+    });
+    expect(rejected).toBe(true);
+
+    const accepted = new WebSocket(url, {
+      origin: `http://127.0.0.1:${running.port}`,
+    });
+    await once(accepted, 'open');
+    accepted.close();
+  });
+
   it('responde ping con pong conservando el id', async () => {
     const client = await openClient();
     client.send({ v: PROTOCOL_VERSION, id: 'p1', at: Date.now(), type: 'ping' });
