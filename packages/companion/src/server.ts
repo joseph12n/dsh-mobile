@@ -37,6 +37,7 @@ import { log } from './log.js';
 import type { ProbeReport } from './probe.js';
 import { serveStatic } from './routes/static.js';
 import {
+  isLoopbackHost,
   noticeHeadline,
   originNotice,
   publicOriginFor,
@@ -131,6 +132,7 @@ export interface ServerDeps {
   limits?: Partial<ServerLimits>;
   port?: number;
   publicUrl?: string;
+  publicOrigin?: () => string | undefined;
   capabilities?: Capability[] | (() => Capability[]);
   report?: () => ProbeReport;
   pushPublicKey?: () => string;
@@ -355,6 +357,11 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
 
   const localOrigin = (): string => deps.publicUrl ?? `http://${HOST}:${listeningPort}`;
 
+  // The QR has to point at the tailnet address even when the page that shows it is served
+  // on loopback: the phone cannot reach loopback, and the page is only a local screen.
+  const pairingOrigin = (req: IncomingMessage): string =>
+    deps.publicOrigin?.() ?? deps.publicUrl ?? originFor(req);
+
   const http: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = req.url ?? '/';
     const json = { 'content-type': 'application/json; charset=utf-8' };
@@ -385,9 +392,21 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
     }
 
     if (url === '/pair') {
+      const host = req.headers.host ?? '';
+      if (!isLoopbackHost(host)) {
+        res.writeHead(403, json);
+        res.end(
+          JSON.stringify({
+            error: 'forbidden',
+            message: `Open http://127.0.0.1:${listeningPort}/pair on the host to show the pairing code.`,
+          }),
+        );
+        return;
+      }
+
       try {
         const existing = pairing.pending()[0] ?? pairing.issue();
-        const origin = originFor(req);
+        const origin = pairingOrigin(req);
         const link = buildPairingUrl(origin, existing.code);
         const notice = originNotice(origin);
 

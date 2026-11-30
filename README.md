@@ -164,8 +164,10 @@ https://<host>/#/pair?v=1&c=<code>
 ```
 
 One scan answers _who_ you are; the connection goes to the host serving that page. The code
-travels in the URL fragment, so it never reaches the server or a log. It expires in 10 minutes,
-works once, and redeeming it creates a **device token** stored as a hash.
+travels in the URL fragment, so it never reaches the server or a log. The page that shows the
+QR is served on loopback only, so only the PC can mint a code; the QR itself points at the
+tailnet name. The code expires in 10 minutes, works once, and redeeming it creates a
+**device token** stored as a hash.
 
 The token belongs to the device, not the network, so **the protocol does not tie a connection to
 one address**. That said, honestly: **the app does not offer changing the endpoint yet**; today,
@@ -181,7 +183,7 @@ The plugin listens on `127.0.0.1:6768` and exposes:
 | Route         | What it does                                       |
 | ------------- | -------------------------------------------------- |
 | `GET /`       | The installable PWA                                |
-| `GET /pair`   | Pairing QR and the code as text                    |
+| `GET /pair`   | Pairing QR and the code as text (loopback only)    |
 | `GET /health` | State, protocol version, capabilities and devices  |
 | `GET /probe`  | The same diagnostic report `/mobile estado` prints |
 | `WS /ws`      | The `dsh-mobile/1` contract                        |

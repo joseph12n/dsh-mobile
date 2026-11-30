@@ -89,7 +89,9 @@ export function apply(ctx: HostContext): void {
   };
 
   const openPairingPage = (): string => {
-    const page = `${origin?.origin ?? `http://127.0.0.1:${listeningPort ?? DEFAULT_PORT}`}/pair`;
+    // The pairing page is shown on the PC, so it is opened over loopback. The QR inside it
+    // still points at the public (tailnet) origin, which is what the phone scans.
+    const page = `http://127.0.0.1:${listeningPort ?? DEFAULT_PORT}/pair`;
 
     void openInBrowser(page).then((abierto) => {
       if (!abierto) log(`could not open the browser at ${page}`);
@@ -254,6 +256,7 @@ export function apply(ctx: HostContext): void {
       capabilities: limits,
       ...options,
       ...(publicUrl ? { publicUrl } : {}),
+      publicOrigin: () => origin?.origin,
       ...(webRoot ? { webRoot } : {}),
       ...(pushService
         ? {

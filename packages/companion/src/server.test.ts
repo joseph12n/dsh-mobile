@@ -177,12 +177,12 @@ async function hostWith(
   return { server, pairing };
 }
 
-function getWithHost(
+function getWithHostResponse(
   port: number,
   path: string,
   host: string,
   extraHeaders: Record<string, string> = {},
-): Promise<string> {
+): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const request = httpRequest(
       { host: '127.0.0.1', port, path, method: 'GET', headers: { ...extraHeaders, host } },
@@ -190,12 +190,21 @@ function getWithHost(
         let body = '';
         response.setEncoding('utf8');
         response.on('data', (chunk: string) => (body += chunk));
-        response.on('end', () => resolve(body));
+        response.on('end', () => resolve({ status: response.statusCode ?? 0, body }));
       },
     );
     request.on('error', reject);
     request.end();
   });
+}
+
+async function getWithHost(
+  port: number,
+  path: string,
+  host: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<string> {
+  return (await getWithHostResponse(port, path, host, extraHeaders)).body;
 }
 
 describe('superficie HTTP', () => {
@@ -242,21 +251,20 @@ describe('superficie HTTP', () => {
     expect(html).toContain('https://maquina.tailnet.ts.net');
   });
 
-  it('el QR toma la dirección por la que se entró, y avisa si es loopback', async () => {
+  it('el QR usa el origen público aunque la página se abra por loopback', async () => {
     const server = await startCompanionServer({
       pairing: new PairingService(),
       devices: new DeviceRegistry({ persistence: new MemoryPersistence() }),
       port: 0,
+      publicOrigin: () => 'https://maquina.tailnet.ts.net',
     });
 
     try {
-      const localHtml = await (await fetch(`http://127.0.0.1:${server.port}/pair`)).text();
-      expect(localHtml).toContain('http://127.0.0.1:');
-      expect(localHtml).toContain('will not work from a phone');
-
-      const remoteHtml = await getWithHost(server.port, '/pair', 'maquina.tailnet.ts.net');
-      expect(remoteHtml).toContain('https://maquina.tailnet.ts.net');
-      expect(remoteHtml).not.toContain('will not work from a phone');
+      const local = await fetch(`http://127.0.0.1:${server.port}/pair`);
+      expect(local.status).toBe(200);
+      const localHtml = await local.text();
+      expect(localHtml).toContain('https://maquina.tailnet.ts.net');
+      expect(localHtml).not.toContain('will not work from a phone');
 
       const healthRaw = await getWithHost(server.port, '/health', '127.0.0.1');
       const health = JSON.parse(healthRaw) as {
@@ -272,18 +280,20 @@ describe('superficie HTTP', () => {
     }
   });
 
-  it('un Host inválido no tumba /pair ni deja la petición sin respuesta', async () => {
+  it('no emite códigos cuando el Host no es loopback', async () => {
     const server = await startCompanionServer({
       pairing: new PairingService(),
       devices: new DeviceRegistry({ persistence: new MemoryPersistence() }),
       port: 0,
+      publicOrigin: () => 'https://maquina.tailnet.ts.net',
     });
 
     try {
-      for (const host of ['a b', 'ejemplo:99999', '[::1', 'http://']) {
-        const html = await getWithHost(server.port, '/pair', host);
-        expect(html, host).toContain('data:image/png;base64,');
-        expect(html, host).toContain('http://127.0.0.1:');
+      for (const host of ['maquina.tailnet.ts.net', 'a b', 'ejemplo:99999', '[::1', 'http://']) {
+        const response = await getWithHostResponse(server.port, '/pair', host);
+        expect(response.status, host).toBe(403);
+        expect(response.body, host).not.toContain('data:image/png;base64,');
+        expect(response.body, host).toContain('127.0.0.1');
       }
 
       const health = await fetch(`http://127.0.0.1:${server.port}/health`);
@@ -293,17 +303,16 @@ describe('superficie HTTP', () => {
     }
   });
 
-  it('avisa sin bloquear cuando el proxy declara http', async () => {
+  it('avisa cuando el origen público no es HTTPS', async () => {
     const server = await startCompanionServer({
       pairing: new PairingService(),
       devices: new DeviceRegistry({ persistence: new MemoryPersistence() }),
       port: 0,
+      publicOrigin: () => 'http://maquina.tailnet.ts.net',
     });
 
     try {
-      const html = await getWithHost(server.port, '/pair', 'maquina.tailnet.ts.net', {
-        'x-forwarded-proto': 'http',
-      });
+      const html = await (await fetch(`http://127.0.0.1:${server.port}/pair`)).text();
       expect(html).toContain('http://maquina.tailnet.ts.net');
       expect(html).toContain('will not be able to install it');
       expect(html).not.toContain('will not work from a phone');
