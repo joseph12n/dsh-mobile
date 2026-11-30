@@ -46,7 +46,7 @@
     "@deepseekharness-mobile/protocol": "workspace:*",
     "qrcode": "^1.5.4",
     "web-push": "^4.0.0",
-    "ws": "^8.18.3"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.1.0",
