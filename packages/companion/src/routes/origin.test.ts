@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isAllowedHost,
+  isAllowedWebSocketOrigin,
   isLoopbackHost,
   isValidOrigin,
   noticeHeadline,
@@ -167,5 +169,78 @@ describe('avisos para la página de emparejamiento', () => {
   it('el titular depende de la gravedad', () => {
     expect(noticeHeadline({ severity: 'blocking', message: '' })).toContain('will not work');
     expect(noticeHeadline({ severity: 'warning', message: '' })).toContain('install it');
+  });
+});
+
+describe('Host permitido', () => {
+  it('acepta loopback', () => {
+    expect(isAllowedHost('127.0.0.1:6768', 'https://maquina.tailnet.ts.net')).toBe(true);
+    expect(isAllowedHost('localhost:6768')).toBe(true);
+  });
+
+  it('acepta el host del origen público', () => {
+    expect(isAllowedHost('maquina.tailnet.ts.net', 'https://maquina.tailnet.ts.net')).toBe(true);
+    expect(isAllowedHost('maquina.tailnet.ts.net:443', 'https://maquina.tailnet.ts.net')).toBe(
+      true,
+    );
+  });
+
+  it('rechaza un host ajeno', () => {
+    expect(isAllowedHost('evil.example', 'https://maquina.tailnet.ts.net')).toBe(false);
+  });
+
+  it('rechaza un host no loopback cuando no hay origen público', () => {
+    expect(isAllowedHost('maquina.tailnet.ts.net')).toBe(false);
+  });
+
+  it('rechaza un puerto distinto al del origen público', () => {
+    expect(isAllowedHost('maquina.tailnet.ts.net:8443', 'https://maquina.tailnet.ts.net')).toBe(
+      false,
+    );
+  });
+
+  it('no lanza con entradas absurdas', () => {
+    for (const host of [undefined, '', '   ', 'a b', '[::1', 'http://', 'x'.repeat(500)]) {
+      expect(() => isAllowedHost(host, 'no es url'), String(host)).not.toThrow();
+      expect(isAllowedHost(host, 'no es url'), String(host)).toBe(false);
+    }
+  });
+});
+
+describe('Origin del WebSocket', () => {
+  it('acepta el mismo host', () => {
+    expect(
+      isAllowedWebSocketOrigin('https://maquina.tailnet.ts.net', 'maquina.tailnet.ts.net'),
+    ).toBe(true);
+    expect(isAllowedWebSocketOrigin('http://127.0.0.1:6768', '127.0.0.1:6768')).toBe(true);
+  });
+
+  it('acepta el origen público detrás del proxy', () => {
+    expect(
+      isAllowedWebSocketOrigin(
+        'https://maquina.tailnet.ts.net',
+        '127.0.0.1:6768',
+        'https://maquina.tailnet.ts.net',
+      ),
+    ).toBe(true);
+  });
+
+  it('rechaza un origen ajeno', () => {
+    expect(
+      isAllowedWebSocketOrigin(
+        'https://evil.example',
+        '127.0.0.1:6768',
+        'https://maquina.tailnet.ts.net',
+      ),
+    ).toBe(false);
+  });
+
+  it('permite clientes sin Origin', () => {
+    expect(isAllowedWebSocketOrigin(undefined, '127.0.0.1:6768')).toBe(true);
+  });
+
+  it('rechaza Origin null y esquemas que no son http', () => {
+    expect(isAllowedWebSocketOrigin('null', '127.0.0.1:6768')).toBe(false);
+    expect(isAllowedWebSocketOrigin('file://x', '127.0.0.1:6768')).toBe(false);
   });
 });

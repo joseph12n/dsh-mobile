@@ -37,6 +37,8 @@ import { log } from './log.js';
 import type { ProbeReport } from './probe.js';
 import { serveStatic } from './routes/static.js';
 import {
+  isAllowedHost,
+  isAllowedWebSocketOrigin,
   isLoopbackHost,
   noticeHeadline,
   originNotice,
@@ -362,9 +364,22 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
   const pairingOrigin = (req: IncomingMessage): string =>
     deps.publicOrigin?.() ?? deps.publicUrl ?? originFor(req);
 
+  const allowedPublicOrigin = (): string | undefined => deps.publicOrigin?.() ?? deps.publicUrl;
+
   const http: Server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = req.url ?? '/';
     const json = { 'content-type': 'application/json; charset=utf-8' };
+
+    if (!isAllowedHost(req.headers.host, allowedPublicOrigin())) {
+      res.writeHead(421, json);
+      res.end(
+        JSON.stringify({
+          error: 'misdirected',
+          message: 'Unknown Host. Use loopback or the configured public origin.',
+        }),
+      );
+      return;
+    }
 
     if (url === '/health') {
       const origin = originFor(req);
@@ -443,6 +458,22 @@ export function startCompanionServer(deps: ServerDeps): Promise<RunningServer> {
     server: http,
     path: WEBSOCKET_PATH,
     maxPayload: MAX_FRAME_BYTES,
+    verifyClient: (info, done) => {
+      const host = info.req.headers.host;
+      const publicOrigin = allowedPublicOrigin();
+
+      if (!isAllowedHost(host, publicOrigin)) {
+        done(false, 421, 'Misdirected Request');
+        return;
+      }
+
+      if (!isAllowedWebSocketOrigin(info.origin, host, publicOrigin)) {
+        done(false, 403, 'Forbidden');
+        return;
+      }
+
+      done(true);
+    },
   });
 
   wss.on('error', (error: Error) => log(`WebSocket server error: ${error.message}`));
