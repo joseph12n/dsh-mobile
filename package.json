@@ -19,6 +19,7 @@
     "smoke": "node scripts/smoke.mjs",
     "typecheck": "pnpm --filter @deepseekharness-mobile/protocol build && pnpm -r --filter \"./packages/**\" typecheck",
     "lint": "eslint .",
+    "audit": "pnpm audit --audit-level high",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -34,6 +35,6 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.2",
     "vitest": "^5.1.0",
-    "ws": "8.18.3"
+    "ws": "8.23.0"
   }
 }

@@ -46,8 +46,8 @@ is what a published or linked plugin serves: the plugin no longer depends on fin
 sibling `packages/app/dist` at runtime. `pnpm smoke` fails if the copy or its resolution is
 missing.
 
-Before proposing a change, `pnpm lint && pnpm typecheck && pnpm test && pnpm build` must pass
-clean.
+Before proposing a change, `pnpm lint && pnpm typecheck && pnpm test && pnpm build` and
+`pnpm audit --audit-level high` must pass clean.
 
 `DSH_HOME` decides where the plugin keeps its `companion/` folder, and the evidence file lives
 there. The tests and the preview tool do not redirect it: they set `DSH_MOBILE_LOG_FILE=0` so
@@ -198,5 +198,9 @@ A security bug here is serious: the client can run actions on the user's machine
 - Device tokens are stored **hashed**.
 - Pairing codes are single use and expire.
 - The host is not exposed to the internet without solid authentication.
-- If you find a vulnerability, **do not open a public issue**: report it privately to whoever
-  maintains the repo.
+- Read [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md) before touching
+  the listener, pairing, tokens, file access, markdown rendering or the CSP.
+- Run `pnpm audit --audit-level high` with the test suite; CI also runs CodeQL,
+  dependency review and the production audit.
+- If you find a vulnerability, **do not open a public issue**: use GitHub's private vulnerability
+  reporting (Security → Report a vulnerability), as described in [`SECURITY.md`](SECURITY.md).
