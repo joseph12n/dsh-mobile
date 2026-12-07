@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@deepseekharness-mobile/protocol": "workspace:*",
-    "dompurify": "^3.5.0",
-    "marked": "^18.3.0",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -25,8 +25,8 @@
     "@types/dompurify": "^3.2.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "sharp": "^0.35.5",
-    "vite": "^8.4.0"
+    "@vitejs/plugin-react": "^6.3.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.1"
   }
 }
